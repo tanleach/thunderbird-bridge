@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+body {
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 380px;
+  max-width: 560px;
+}
+
+main {
+  padding: 14px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+.privacy {
+  color: #666;
+  font-size: 12px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+button {
+  padding: 6px 10px;
+}
+
+.proposal {
+  border: 1px solid #8886;
+  border-radius: 6px;
+  margin: 8px 0;
+  padding: 8px;
+}
+
+.proposal header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.proposal .subject {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.proposal .meta,
+.proposal .reason {
+  color: #666;
+  font-size: 12px;
+  margin: 4px 0 0 26px;
+  overflow-wrap: anywhere;
+}
+
+#result {
+  white-space: pre-wrap;
+}

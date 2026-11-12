@@ -1,0 +1,32 @@
+{
+  "manifest_version": 2,
+  "name": "Thunderbird Mail Review Bridge",
+  "version": "0.1.0",
+  "description": "On-demand, review-first bridge from Thunderbird mail to a local OpenCode MCP server.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "thunderbird-mail-review-bridge@local.invalid",
+      "strict_min_version": "148.0"
+    }
+  },
+  "permissions": [
+    "accountsRead",
+    "messagesRead",
+    "messagesUpdate",
+    "messagesTagsList",
+    "storage",
+    "http://127.0.0.1:43127/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "Mail review",
+    "default_popup": "popup.html"
+  }
+}
