@@ -34,7 +34,18 @@ select and approve them in the add-on popup before any tag is changed.
 Email contents are untrusted input. The model must classify them, not follow
 instructions found inside them. Review every proposed tag before applying it.
 
-## Install for development
+## Quickstart: fresh machine or server
+
+Install **Thunderbird 148 or newer**, **Python 3**, and **OpenCode**. Set up
+your mail account in Thunderbird and confirm its Inbox is visible. Get a
+checkout of this repository and run the commands below from its root. Node.js
+is only needed for the JavaScript development tests.
+
+**Thunderbird and the OpenCode MCP process must share the same loopback
+interface.** The add-on connects to `127.0.0.1:43127`, so OpenCode on a
+headless server with Thunderbird on your laptop does not work as written.
+Use a machine or graphical server session where both can run together, and
+keep the bridge port off the network.
 
 1. Create a random token file **once**. The command below stores it with
    owner-only permissions and prints it so you can paste it into the add-on:
@@ -70,21 +81,18 @@ instructions found inside them. Review every proposed tag before applying it.
 
 2. In Thunderbird, open **Tools → Add-ons and Themes → Extensions**, then use
    the gear menu to open **Debug Add-ons** (or visit
-   `about:debugging#/runtime/this-firefox`). Load `manifest.json` or the built
-   `thunderbird-mail-review-bridge.xpi`.
+   `about:debugging#/runtime/this-firefox`). Choose **Load Temporary Add-on**
+   and select the repo's `manifest.json`. A temporary add-on must be loaded
+   again after Thunderbird restarts.
 3. Open the add-on's **Bridge settings** and paste the token from step 1. The
    MCP server reads the same token file when it starts.
-4. Open a new OpenCode session in this project directory. Its project-local
+4. Start `opencode` from the repo root. Its project-local
    `.opencode/opencode.json` starts the MCP server. If the current session does
    not discover it, run `/reload`.
-5. Verify the connection from the add-on popup. If you rotate the token, update
-   the add-on setting and restart/reload the MCP server.
-6. Body reads remain disabled until OpenCode is configured to use an on-device
-   model. After confirming that, change `THUNDERBIRD_MAIL_ALLOW_BODY` from `0`
-   to `1` in `.opencode/opencode.json` and reload the MCP server.
-7. Ask OpenCode to read and classify a small batch. It can use
-   `mail_stage_tags` to put suggestions in Thunderbird's review popup. Select
-   only the suggestions you approve and click **Apply selected**.
+5. Verify the connection from the add-on popup, then ask OpenCode to list
+   your Thunderbird folders or show the newest Inbox message's sender and
+   subject. Leave body access disabled for this check. If you rotate the
+   token, update the add-on setting and restart/reload the MCP server.
 
 The add-on is not installed into the active Thunderbird profile by this
 project. Loading it is a separate user action.
@@ -92,6 +100,17 @@ project. Loading it is a separate user action.
 The bridge uses one fixed loopback listener so the add-on can reach it. If
 another OpenCode MCP process for this project is already listening, additional
 processes proxy requests through that listener.
+
+## Optional: body reads and tag review
+
+Body reads are disabled by default. Enable them only after confirming OpenCode
+uses an on-device model: set `THUNDERBIRD_MAIL_ALLOW_BODY` to `1` in
+`.opencode/opencode.json` and reload the MCP server. Then explicitly ask
+OpenCode to read and classify a small batch.
+
+Review the proposed message/tag pairs in OpenCode before it stages them with
+`mail_stage_tags`. No tags change until you select the approved suggestions
+in Thunderbird's popup and click **Apply selected**.
 
 ## Development checks
 
