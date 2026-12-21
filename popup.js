@@ -50,7 +50,6 @@ function renderProposals(items) {
 }
 
 async function refresh() {
-  resultNode.textContent = "";
   const state = await messenger.runtime.sendMessage({ type: "MAIL_BRIDGE_STATUS" });
   statusNode.textContent = state.connected
     ? `Local OpenCode bridge connected · ${state.pending} pending`
@@ -62,6 +61,7 @@ async function refresh() {
 }
 
 refreshButton.addEventListener("click", () => {
+  resultNode.textContent = "";
   refresh().catch((error) => { resultNode.textContent = error.message; });
 });
 
@@ -81,10 +81,16 @@ applyButton.addEventListener("click", async () => {
     const failures = results.filter((item) => !item.ok);
     resultNode.textContent = `${applied} tag update${applied === 1 ? "" : "s"} applied.` +
       (failures.length ? `\nNot applied: ${failures.map((item) => `${item.subject || item.id}: ${item.error}`).join("; ")}` : "");
-    await refresh();
   } catch (error) {
     resultNode.textContent = error.message;
     updateApplyButton();
+    return;
+  }
+
+  try {
+    await refresh();
+  } catch (error) {
+    statusNode.textContent = `Could not refresh proposals: ${error.message}`;
   }
 });
 

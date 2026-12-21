@@ -47,59 +47,21 @@ headless server with Thunderbird on your laptop does not work as written.
 Use a machine or graphical server session where both can run together, and
 keep the bridge port off the network.
 
-1. Create a random token file **once**. The command below stores it with
-   owner-only permissions and prints it so you can paste it into the add-on:
+From the repository root, run **`./mail-review`**. On first use it creates a
+private token and shows the add-on file to select in Thunderbird (**Add-ons
+and Themes → ⚙ → Install Add-on From File…**). Paste the token under **Mail
+review → Bridge settings** and save it. Open the project directory printed by
+the helper in OpenCode, then try **“List my Thunderbird folders.”**
 
-   ```sh
-   python3 - <<'PY'
-   import os
-   import secrets
-   from pathlib import Path
-
-   os.umask(0o077)
-   config_home = Path.home() / ".config"
-   token_path = config_home / "thunderbird-mail-review-bridge" / "token"
-   token_path.parent.mkdir(parents=True, exist_ok=True)
-   token = secrets.token_urlsafe(9)
-   with token_path.open("x", encoding="utf-8") as file:
-       file.write(token + "\n")
-   token_path.chmod(0o600)
-   print(token)
-   PY
-   ```
-
-   The generated value is 12 URL-safe characters. Use a cryptographically
-   random token rather than choosing a memorable word or phrase.
-
-   Keep the displayed value private; do not put it in this repository. This
-   command does not overwrite an existing token. If one already exists, reuse
-   it rather than generating a different one. This project's MCP configuration
-   points the server to `~/.config/thunderbird-mail-review-bridge/token`,
-   independently of OpenCode's `XDG_CONFIG_HOME`. You can change
-   `THUNDERBIRD_MAIL_BRIDGE_TOKEN_FILE` in `.opencode/opencode.json` if you
-   choose another private location.
-
-2. In Thunderbird, open **Tools → Add-ons and Themes → Extensions**, then use
-   the gear menu to open **Debug Add-ons** (or visit
-   `about:debugging#/runtime/this-firefox`). Choose **Load Temporary Add-on**
-   and select the repo's `manifest.json`. A temporary add-on must be loaded
-   again after Thunderbird restarts.
-3. Open the add-on's **Bridge settings** and paste the token from step 1. The
-   MCP server reads the same token file when it starts.
-4. Start `opencode` from the repo root. Its project-local
-   `.opencode/opencode.json` starts the MCP server. If the current session does
-   not discover it, run `/reload`.
-5. Verify the connection from the add-on popup, then ask OpenCode to list
-   your Thunderbird folders or show the newest Inbox message's sender and
-   subject. Leave body access disabled for this check. If you rotate the
-   token, update the add-on setting and restart/reload the MCP server.
-
-The add-on is not installed into the active Thunderbird profile by this
-project. Loading it is a separate user action.
+On subsequent runs, `./mail-review` just prints the project to open. You can
+run the helper by its full path from any directory. If you already have a
+token but haven't paired Thunderbird, or need to pair again, use
+`./mail-review --pair` to display the existing token without replacing it.
 
 The bridge uses one fixed loopback listener so the add-on can reach it. If
 another OpenCode MCP process for this project is already listening, additional
-processes proxy requests through that listener.
+processes proxy requests through that listener. A proxied body read requires
+body access to be enabled in both the requesting process and the listener.
 
 ## Optional: body reads and tag review
 
@@ -113,6 +75,15 @@ Review the proposed message/tag pairs in OpenCode before it stages them with
 in Thunderbird's popup and click **Apply selected**.
 
 ## Development checks
+
+Run the Python and JavaScript regression tests from the repository root:
+
+```sh
+python3 -m unittest discover -s tests -v
+node --test tests/*.test.js
+```
+
+These checks use synthetic data and do not need a Thunderbird profile.
 
 The manifest requires Thunderbird 148 or newer. MailExtension behavior can vary
 by account and server type, so test folder access, message reads, and tag

@@ -69,7 +69,6 @@ function messageSummary(message, folderId) {
     date: Number(message.date) || 0,
     read: Boolean(message.read),
     tags: Array.isArray(message.tags) ? message.tags : [],
-    hasAttachments: Boolean(message.hasAttachments),
   };
   recentMessages.set(String(message.id), summary);
   return summary;
@@ -121,9 +120,10 @@ async function readMessages(args) {
     const html = parts.filter((part) => part.contentType === "text/html");
     let text = plain.map((part) => part.content).join("\n\n");
     if (!text && html.length) {
-      text = html
-        .map((part) => messenger.Utilities.convertToPlainText(part.content))
-        .join("\n\n");
+      const converted = await Promise.all(html.map((part) =>
+        messenger.messengerUtilities.convertToPlainText(part.content)
+      ));
+      text = converted.join("\n\n");
     }
     const truncated = text.length > MAX_BODY_CHARS;
     if (truncated) text = text.slice(0, MAX_BODY_CHARS);
@@ -139,7 +139,10 @@ async function stageTagProposals(args) {
   }
   const tags = await listTags();
   const tagByKey = new Map(tags.map((tag) => [tag.key, tag]));
-  const staged = [];
+  const seen = new Set(Array.from(pendingProposals.values(), (proposal) =>
+    `${proposal.messageId}:${proposal.tagKey}`
+  ));
+  const batch = [];
 
   for (const item of items) {
     const summary = recentMessages.get(String(item.message_id));
@@ -158,10 +161,9 @@ async function stageTagProposals(args) {
     const tag = tagByKey.get(safeText(item.tag_key));
     if (!tag) throw new Error(`Unknown Thunderbird tag key: ${item.tag_key}`);
 
-    const duplicate = [...pendingProposals.values()].some((proposal) =>
-      proposal.messageId === summary.id && proposal.tagKey === tag.key
-    );
-    if (duplicate) continue;
+    const pair = `${summary.id}:${tag.key}`;
+    if (seen.has(pair)) continue;
+    seen.add(pair);
 
     const id = crypto.randomUUID();
     const proposal = {
@@ -177,9 +179,10 @@ async function stageTagProposals(args) {
       tagName: tag.name,
       rationale: safeText(item.rationale).slice(0, 500),
     };
-    pendingProposals.set(id, proposal);
-    staged.push({ id, subject: proposal.subject, tag: proposal.tagName });
+    batch.push(proposal);
   }
+  for (const proposal of batch) pendingProposals.set(proposal.id, proposal);
+  const staged = batch.map(({ id, subject, tagName }) => ({ id, subject, tag: tagName }));
   return { staged_count: staged.length, proposals: staged, approval: "Open the Thunderbird Mail Review popup to review and apply selected tags." };
 }
 

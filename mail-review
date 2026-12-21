@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Show Thunderbird pairing instructions and the project to open in OpenCode."""
+
+import argparse
+import json
+import os
+import secrets
+import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pair", action="store_true", help="show the pairing instructions again")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent
+
+    config = json.loads((root / ".opencode/opencode.json").read_text())
+    env = config["mcp"]["servers"]["thunderbird-mail"]["environment"]
+    path = Path(env["THUNDERBIRD_MAIL_BRIDGE_TOKEN_FILE"]).expanduser()
+    if not path.is_absolute():
+        path = root / path
+    fresh = False
+    if not path.exists():
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Publish a complete, owner-only file without replacing an existing pairing.
+        with NamedTemporaryFile(mode="w", dir=path.parent) as tmp:
+            tmp.write(secrets.token_urlsafe(18) + "\n")
+            tmp.flush()
+            try:
+                os.link(tmp.name, path)
+                fresh = True
+            except FileExistsError:
+                pass
+
+    if fresh or args.pair:
+        print("In Thunderbird: Add-ons and Themes → ⚙ → Install Add-on From File…")
+        print(root / "thunderbird-mail-review-bridge.xpi")
+        print("Open Mail review → Bridge settings, paste this private token, then save:")
+        print(path.read_text().strip())
+
+    print(f"Open this project in OpenCode: {root}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("Setup paused. Run mail-review --pair to see the instructions again.")
+    except OSError as error:
+        sys.exit(f"Mail Review setup failed: {error}")
