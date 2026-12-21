@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const source = readFileSync(path.join(__dirname, "../background.js"), "utf8");
 
-function mockBridge({ parts = [], convertToPlainText } = {}) {
+function mockBridge({ parts = [], convertToPlainText, listInlineTextParts = async () => parts } = {}) {
   let popupListener;
   const context = vm.createContext({
     crypto: { randomUUID },
@@ -16,8 +16,8 @@ function mockBridge({ parts = [], convertToPlainText } = {}) {
       storage: { local: { get: async () => ({}) } },
       runtime: { onMessage: { addListener(listener) { popupListener = listener; } } },
       messages: {
-        list: async () => ({ messages: [{ id: 1, headerMessageId: "synthetic" }] }),
-        listInlineTextParts: async () => parts,
+        list: async () => ({ messages: [1, 2].map(id => ({ id, headerMessageId: "synthetic" })) }),
+        listInlineTextParts,
         tags: { list: async () => [ { key: "a", tag: "Alpha" }, { key: "b", tag: "Beta" } ] },
       },
       messengerUtilities: { convertToPlainText },
@@ -27,7 +27,7 @@ function mockBridge({ parts = [], convertToPlainText } = {}) {
   const command = (action, args) => context.handleBridgeCommand({ action, args });
   return {
     list: () => command("list_messages", { folder_id: "folder" }),
-    read: () => command("read_messages", { message_ids: [1] }),
+    read: (ids = [1]) => command("read_messages", { message_ids: ids }),
     stage: (items) => command("stage_tags", { items }),
     review: () => popupListener({ type: "MAIL_BRIDGE_REVIEW" }),
   };
@@ -37,6 +37,20 @@ test("message summaries omit unsupported attachment metadata", async () => {
   const [summary] = await mockBridge().list();
   assert.equal(summary.id, 1);
   assert.equal(Object.hasOwn(summary, "hasAttachments"), false);
+});
+
+test("mixed reads preserve order, successes, and IDs for selective retry", async () => {
+  const bridge = mockBridge({ async listInlineTextParts(id) {
+    if (id === 2) throw new Error("synthetic stream timeout");
+    return [];
+  } });
+  await bridge.list();
+  const [failed, empty, stale] = await bridge.read([2, 1, 42]);
+  assert.equal(failed.id, 2);
+  assert.match(failed.error, /retry after sync/);
+  assert.equal(empty.body_text, "");
+  assert.equal(stale.id, 42);
+  assert.match(stale.error, /list its folder/);
 });
 
 test("HTML conversion awaits all parts in MIME order before truncating", async () => {

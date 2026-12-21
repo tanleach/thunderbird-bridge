@@ -97,6 +97,13 @@ class MCPServerTests(unittest.TestCase):
                     mcp_server.call_tool("mail_read_messages", {"message_ids": [17]})
                 bridge_request.assert_not_called()
 
+    def test_explicit_opt_in_forwards_mcp_read(self):
+        with patch.dict(os.environ, {"THUNDERBIRD_MAIL_ALLOW_BODY": "1"}):
+            with patch.object(mcp_server, "bridge_call") as forward:
+                args = {"message_ids": [1]}
+                self.assertIs(mcp_server.call_tool("mail_read_messages", args), forward.return_value)
+                forward.assert_called_once_with("read_messages", args)
+
     def test_project_config_keeps_body_access_disabled_by_default(self):
         config_path = Path(__file__).resolve().parents[1] / ".opencode" / "opencode.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))

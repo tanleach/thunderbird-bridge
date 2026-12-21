@@ -65,10 +65,13 @@ body access to be enabled in both the requesting process and the listener.
 
 ## Optional: body reads and tag review
 
-Body reads are disabled by default. Enable them only after confirming OpenCode
-uses an on-device model: set `THUNDERBIRD_MAIL_ALLOW_BODY` to `1` in
-`.opencode/opencode.json` and reload the MCP server. Then explicitly ask
-OpenCode to read and classify a small batch.
+The client is responsible for verifying the on-device model. The bridge does
+not select a model or contact an inference endpoint. To opt into body reads,
+set `THUNDERBIRD_MAIL_ALLOW_BODY` to `1` in the local project MCP config and
+reload. List a folder, then request `mail_read_messages` for its listed IDs.
+Mixed batches retain successes and report
+failed IDs individually for retry after sync. Reinstall the updated XPI to
+enable per-message results.
 
 Review the proposed message/tag pairs in OpenCode before it stages them with
 `mail_stage_tags`. No tags change until you select the approved suggestions

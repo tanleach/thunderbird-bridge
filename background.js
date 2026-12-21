@@ -107,13 +107,21 @@ async function readMessages(args) {
     throw new Error("message_ids must contain between 1 and 10 IDs");
   }
 
-  const results = [];
-  for (const id of ids) {
+  return Promise.all(ids.map(async (id) => {
     const summary = recentMessages.get(String(id));
     if (!summary) {
-      throw new Error(`Message ${id} was not listed in this Thunderbird session; list its folder again first`);
+      return { id, error: "Message was not listed in this Thunderbird session; list its folder again first." };
     }
 
+    try {
+      return await readInlineBody(id, summary);
+    } catch {
+      return { id, error: "Thunderbird couldn't read this message; retry after sync." };
+    }
+  }));
+}
+
+async function readInlineBody(id, summary) {
     // This API returns inline text parts only; attachments are not retrieved.
     const parts = await messenger.messages.listInlineTextParts(id);
     const plain = parts.filter((part) => part.contentType === "text/plain");
@@ -127,9 +135,7 @@ async function readMessages(args) {
     }
     const truncated = text.length > MAX_BODY_CHARS;
     if (truncated) text = text.slice(0, MAX_BODY_CHARS);
-    results.push({ ...summary, body_text: text, body_truncated: truncated });
-  }
-  return results;
+    return { ...summary, body_text: text, body_truncated: truncated };
 }
 
 async function stageTagProposals(args) {
