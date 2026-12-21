@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mail review bridge settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Mail review bridge</h1>
+    <p>Enter the same local token used by the OpenCode MCP server. It is stored in this add-on’s local storage.</p>
+    <label for="token">Bridge token</label>
+    <input id="token" type="password" autocomplete="new-password" spellcheck="false">
+    <p class="note">Use a random token of at least 12 characters. Do not put it in the project or a public repository.</p>
+    <button id="save" type="button">Save token</button>
+    <button id="clear" type="button">Clear token</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

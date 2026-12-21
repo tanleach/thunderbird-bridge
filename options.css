@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 620px;
+  padding: 24px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+
+input {
+  box-sizing: border-box;
+  padding: 8px;
+  width: 100%;
+}
+
+button {
+  margin: 12px 8px 0 0;
+  padding: 7px 12px;
+}
+
+#status {
+  min-height: 1.5em;
+}
+
+.note {
+  color: #666;
+}

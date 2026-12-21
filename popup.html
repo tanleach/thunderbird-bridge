@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mail review</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Mail review</h1>
+    <p id="status" role="status">Checking local bridge…</p>
+    <p class="privacy">Tag changes happen only after you select proposals and press Apply. Attachments are not read.</p>
+    <div class="toolbar">
+      <button id="refresh" type="button">Refresh proposals</button>
+      <button id="configure" type="button">Bridge settings</button>
+      <button id="apply" type="button" disabled>Apply selected</button>
+    </div>
+    <p id="summary">No pending proposals.</p>
+    <section id="proposals" aria-live="polite"></section>
+    <p id="result" role="status"></p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
